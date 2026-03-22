@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHARP — Betting Intelligence Toolkit</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+  :root {
+    --bg: #07070e;
+    --surface: #0e0e1a;
+    --surface2: #14142a;
+    --surface3: #1a1a35;
+    --border: #202040;
+    --text: #e8e8f0;
+    --text2: #9090b0;
+    --text3: #555570;
+    --sharp: #10b981;
+    --sharp2: #34d399;
+    --cyan: #22d3ee;
+    --red: #ef4444;
+    --orange: #f97316;
+    --yellow: #eab308;
+    --purple: #8b5cf6;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; }
+
+  .header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--sharp), var(--cyan));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .logo h1 {
+    font-size: 18px; font-weight: 800;
+    background: linear-gradient(135deg, var(--sharp2), var(--cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: 3px;
+  }
+  .logo .sub { font-size: 9px; color: var(--text3); letter-spacing: 1px; }
+
+  /* ─── Tabs ────────────────────────────────── */
+  .tabs {
+    display: flex; gap: 2px; padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 6px 14px; border-radius: 6px;
+    font-size: 12px; font-weight: 600;
+    color: var(--text3); cursor: pointer; white-space: nowrap;
+    background: none; border: none; font-family: inherit; transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--surface2); }
+  .tab-btn.active { background: var(--sharp); color: #000; }
+
+  /* ─── Panels ──────────────────────────────── */
+  .panel { display: none; max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .panel.active { display: block; }
+
+  .panel-title {
+    font-size: 22px; font-weight: 800; margin-bottom: 6px;
+  }
+  .panel-desc { font-size: 13px; color: var(--text2); margin-bottom: 24px; line-height: 1.6; }
+
+  /* ─── Calculator Grid ─────────────────────── */
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 768px) { .calc-grid { grid-template-columns: 1fr; } }
+
+  .calc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .calc-card h3 {
+    font-size: 13px; font-weight: 700; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .calc-card label {
+    display: block; font-size: 11px; color: var(--text3);
+    margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .calc-card input, .calc-card select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 6px;
+    font-size: 14px; font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 12px; outline: none;
+  }
+  .calc-card input:focus, .calc-card select:focus { border-color: var(--sharp); }
+
+  .result-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; margin-top: 8px;
+  }
+  .result-row {
+    display: flex; justify-content: space-between;
+    padding: 4px 0; font-size: 13px;
+  }
+  .result-row .label { color: var(--text3); }
+  .result-row .value { font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .result-row .value.positive { color: var(--sharp); }
+  .result-row .value.negative { color: var(--red); }
+
+  .ev-highlight {
+    margin-top: 12px; padding: 12px;
+    border-radius: 8px; text-align: center;
+    font-size: 14px; font-weight: 700;
+  }
+  .ev-positive { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--sharp); }
+  .ev-negative { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+
+  /* ─── Bet Tracker ─────────────────────────── */
+  .tracker-controls {
+    display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .tracker-controls input, .tracker-controls select {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 6px;
+    font-size: 12px; font-family: inherit; outline: none; flex: 1; min-width: 100px;
+  }
+  .btn {
+    padding: 8px 16px; border-radius: 6px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    border: none; font-family: inherit; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--sharp); color: #000; }
+  .btn-primary:hover { background: var(--sharp2); }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+  .btn-ghost:hover { border-color: var(--red); color: var(--red); }
+
+  .bet-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .bet-table th {
+    padding: 8px 10px; text-align: left;
+    font-size: 9px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text3); background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .bet-table td {
+    padding: 8px 10px; border-bottom: 1px solid var(--border);
+  }
+  .bet-table tr:hover { background: rgba(16,185,129,0.03); }
+  .bet-won { color: var(--sharp); font-weight: 600; }
+  .bet-lost { color: var(--red); font-weight: 600; }
+  .bet-pending { color: var(--yellow); font-weight: 600; }
+
+  .tracker-stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px; margin-bottom: 20px;
+  }
+  .tstat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; text-align: center;
+  }
+  .tstat .val {
+    font-size: 22px; font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .tstat .lbl { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+  /* ─── Polymarket Edge ─────────────────────── */
+  .edge-list { display: flex; flex-direction: column; gap: 10px; }
+  .edge-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .edge-card:hover { border-color: var(--sharp); transform: translateX(2px); }
+  .edge-card .title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .edge-card .meta { font-size: 11px; color: var(--text3); display: flex; gap: 12px; flex-wrap: wrap; }
+  .edge-card .prob { font-family: 'JetBrains Mono', monospace; }
+  .edge-card .prob.high { color: var(--sharp); }
+  .edge-card .prob.low { color: var(--red); }
+
+  /* ─── Odds Converter ─────────────────────── */
+  .odds-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px; margin-bottom: 16px;
+  }
+  @media (max-width: 600px) { .odds-grid { grid-template-columns: 1fr; } }
+  .odds-input {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px; text-align: center;
+  }
+  .odds-input label {
+    display: block; font-size: 10px; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .odds-input input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 10px; border-radius: 6px;
+    font-size: 18px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+    text-align: center; outline: none;
+  }
+  .odds-input input:focus { border-color: var(--sharp); }
+  .odds-input .converted {
+    margin-top: 8px; font-size: 12px; color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .info-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; font-size: 12px; color: var(--text2);
+    line-height: 1.6; margin-top: 16px;
+  }
+  .info-box strong { color: var(--sharp); }
+
+  /* ─── Loading ─────────────────────────────── */
+  .loading { display: flex; flex-direction: column; align-items: center; padding: 40px; gap: 12px; }
+  .spinner {
+    width: 20px; height: 20px; border: 2px solid var(--border);
+    border-top-color: var(--sharp); border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🎯</div>
+    <div>
+      <h1>SHARP</h1>
+      <div class="sub">Betting Intelligence Toolkit</div>
+    </div>
+  </div>
+  <div style="font-size:10px;color:var(--text3)">v1.0 · Polymarket data · Local storage</div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('ev',this)">📊 EV Calculator</button>
+  <button class="tab-btn" onclick="showTab('odds',this)">🔄 Odds Converter</button>
+  <button class="tab-btn" onclick="showTab('kelly',this)">📈 Kelly Criterion</button>
+  <button class="tab-btn" onclick="showTab('tracker',this)">📝 Bet Tracker</button>
+  <button class="tab-btn" onclick="showTab('edge',this)">💎 Value Finder</button>
+</div>
+
+<!-- ═══ EV Calculator ═══ -->
+<div class="panel active" id="panel-ev">
+  <h2 class="panel-title">📊 Expected Value Calculator</h2>
+  <p class="panel-desc">Il cuore del betting profittevole. Se l'EV è positivo, la scommessa ha valore. Se è negativo, stai regalando soldi.</p>
+
+  <div class="calc-grid">
+    <div class="calc-card">
+      <h3>🎯 Inserisci Quote e Probabilità</h3>
+      <label>Quote Decimali (es. 2.50)</label>
+      <input type="number" id="evOdds" step="0.01" value="2.50" oninput="calcEV()">
+      <label>La tua stima di probabilità (%)</label>
+      <input type="number" id="evProb" step="0.1" value="45" oninput="calcEV()">
+      <label>Stake (€)</label>
+      <input type="number" id="evStake" step="1" value="100" oninput="calcEV()">
+    </div>
+
+    <div class="calc-card">
+      <h3>📈 Risultato</h3>
+      <div class="result-box">
+        <div class="result-row">
+          <span class="label">Probabilità implicita (bookmaker)</span>
+          <span class="value" id="evImplied">--</span>
+        </div>
+        <div class="result-row">
+          <span class="label">La tua edge</span>
+          <span class="value" id="evEdge">--</span>
+        </div>
+        <div class="result-row">
+          <span class="label">Vincita potenziale</span>
+          <span class="value" id="evWin">--</span>
+        </div>
+        <div class="result-row">
+          <span class="label">Expected Value</span>
+          <span class="value" id="evValue">--</span>
+        </div>
+        <div class="result-row">
+          <span class="label">ROI atteso</span>
+          <span class="value" id="evRoi">--</span>
+        </div>
+      </div>
+      <div class="ev-highlight" id="evVerdict">--</div>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <strong>Come funziona:</strong> L'EV = (probabilità × vincita) − (1 − probabilità) × stake.<br>
+    Se EV > 0: la scommessa ha <strong>valore positivo</strong> (value bet).<br>
+    Se EV < 0: il bookmaker ha edge su di te.<br>
+    La "edge" è la differenza tra la tua probabilità e quella implicita nelle quote.
+  </div>
+</div>
+
+<!-- ═══ Odds Converter ═══ -->
+<div class="panel" id="panel-odds">
+  <h2 class="panel-title">🔄 Convertitore Quote</h2>
+  <p class="panel-desc">Converti tra i tre formati principali: Decimale (EU), Frazionario (UK), Americano (US).</p>
+
+  <div class="odds-grid">
+    <div class="odds-input">
+      <label>🇪🇺 Decimale</label>
+      <input type="number" id="oddsDec" step="0.01" value="2.50" oninput="convertOdds('dec')">
+      <div class="converted" id="oddsDecInfo"></div>
+    </div>
+    <div class="odds-input">
+      <label>🇬🇧 Frazionario</label>
+      <input type="text" id="oddsFrac" value="3/2" oninput="convertOdds('frac')">
+      <div class="converted" id="oddsFracInfo"></div>
+    </div>
+    <div class="odds-input">
+      <label>🇺🇸 Americano</label>
+      <input type="number" id="oddsAm" value="+150" oninput="convertOdds('am')">
+      <div class="converted" id="oddsAmInfo"></div>
+    </div>
+  </div>
+
+  <div class="calc-card" style="max-width:400px">
+    <h3>📊 Probabilità Implicita</h3>
+    <div class="result-box">
+      <div class="result-row">
+        <span class="label">Probabilità</span>
+        <span class="value" id="oddsProb">--</span>
+      </div>
+      <div class="result-row">
+        <span class="label">Margine bookmaker (overround)</span>
+        <span class="value" id="oddsMargin">--</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <strong>Decimale:</strong> Quanto ricevi per ogni €1 puntato (inclusa la puntata). Es: 2.50 = €2.50 totale.<br>
+    <strong>Frazionario:</strong> Guadagno netto / puntata. Es: 3/2 = vinci €1.50 per ogni €1 puntato.<br>
+    <strong>Americano:</strong> +150 = vinci $150 su $100 puntati. -200 = devi puntare $200 per vincere $100.
+  </div>
+</div>
+
+<!-- ═══ Kelly Criterion ═══ -->
+<div class="panel" id="panel-kelly">
+  <h2 class="panel-title">📈 Kelly Criterion</h2>
+  <p class="panel-desc">Calcola la puntata ottimale per massimizzare la crescita del bankroll nel tempo. Mai puntare il full Kelly — usa il fractional (25-50%).</p>
+
+  <div class="calc-grid">
+    <div class="calc-card">
+      <h3>🎯 Parametri</h3>
+      <label>Bankroll totale (€)</label>
+      <input type="number" id="kBankroll" value="1000" oninput="calcKelly()">
+      <label>Quote decimali</label>
+      <input type="number" id="kOdds" step="0.01" value="2.20" oninput="calcKelly()">
+      <label>La tua stima probabilità (%)</label>
+      <input type="number" id="kProb" step="0.1" value="50" oninput="calcKelly()">
+      <label>Fractional Kelly (%)</label>
+      <input type="range" id="kFrac" min="10" max="100" value="25" oninput="calcKelly()" style="margin-bottom:4px">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:12px;text-align:center" id="kFracLabel">25%</div>
+    </div>
+
+    <div class="calc-card">
+      <h3>📈 Risultato</h3>
+      <div class="result-box">
+        <div class="result-row">
+          <span class="label">Kelly % (full)</span>
+          <span class="value" id="kFull">--</span>
+        </div>
+        <div class="result-row">
+          <span class="label">Kelly % (fractional)</span>
+          <span class="value" id="kFracResult">--</span>
+        </div>
+        <div class="result-row">
+          <span class="label">Puntata consigliata</span>
+          <span class="value positive" id="kStake">--</span>
+        </div>
+        <div class="result-row">
+          <span class="label">EV per unità</span>
+          <span class="value" id="kEv">--</span>
+        </div>
+      </div>
+      <div class="ev-highlight" id="kVerdict">--</div>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <strong>Formula Kelly:</strong> f* = (bp − q) / b<br>
+    dove b = quote decimali − 1, p = tua probabilità, q = 1 − p.<br>
+    <strong>Perché fractional?</strong> Il full Kelly è troppo aggressivo — una serie di sfortuna può azzerarti. Il 25% è lo standard per i professionisti.
+  </div>
+</div>
+
+<!-- ═══ Bet Tracker ═══ -->
+<div class="panel" id="panel-tracker">
+  <h2 class="panel-title">📝 Bet Tracker</h2>
+  <p class="panel-desc">Traccia le tue scommesse, calcola ROI e analizza le performance.</p>
+
+  <div class="tracker-stats" id="trackerStats">
+    <div class="tstat"><div class="val" id="tTotal">0</div><div class="lbl">Scommesse</div></div>
+    <div class="tstat"><div class="val" id="tWon">0</div><div class="lbl">Vinte</div></div>
+    <div class="tstat"><div class="val" id="tWinRate">0%</div><div class="lbl">Win Rate</div></div>
+    <div class="tstat"><div class="val" id="tPnl">€0</div><div class="lbl">P&L</div></div>
+    <div class="tstat"><div class="val" id="tRoi">0%</div><div class="lbl">ROI</div></div>
+    <div class="tstat"><div class="val" id="tAvgOdds">0</div><div class="lbl">Quote Media</div></div>
+  </div>
+
+  <div class="tracker-controls">
+    <input type="text" id="betEvent" placeholder="Evento (es. Lakers vs Celtics)">
+    <input type="number" id="betOdds" placeholder="Quote" step="0.01">
+    <input type="number" id="betStake" placeholder="Stake (€)" step="1">
+    <select id="betResult">
+      <option value="pending">⏳ In attesa</option>
+      <option value="won">✅ Vinta</option>
+      <option value="lost">❌ Persa</option>
+    </select>
+    <button class="btn btn-primary" onclick="addBet()">+ Aggiungi</button>
+    <button class="btn btn-ghost" onclick="clearBets()">🗑️ Reset</button>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="bet-table" id="betTable">
+      <thead>
+        <tr><th>Data</th><th>Evento</th><th>Quote</th><th>Stake</th><th>Risultato</th><th>P&L</th><th></th></tr>
+      </thead>
+      <tbody id="betBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ Value Finder (Polymarket) ═══ -->
+<div class="panel" id="panel-edge">
+  <h2 class="panel-title">💎 Value Finder — Polymarket</h2>
+  <p class="panel-desc">Mercati con probabilità estreme — candidati per value bets. Se Polymarket dice 5% e tu pensi 15%, c'è edge.</p>
+
+  <div id="edgeContent">
+    <div class="loading"><div class="spinner"></div><span style="font-size:12px;color:var(--text3)">Caricamento mercati Polymarket...</span></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  SHARP — Betting Intelligence Toolkit
+// ═══════════════════════════════════════════════════════════
+
+// ─── Tab Management ────────────────────────────────────
+function showTab(id, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'edge') loadPolymarket();
+}
+
+// ═══ EV Calculator ═════════════════════════════════════
+function calcEV() {
+  const odds = parseFloat(document.getElementById('evOdds').value) || 0;
+  const prob = parseFloat(document.getElementById('evProb').value) / 100 || 0;
+  const stake = parseFloat(document.getElementById('evStake').value) || 0;
+
+  if (odds <= 1 || prob <= 0 || stake <= 0) return;
+
+  const implied = 1 / odds;
+  const edge = prob - implied;
+  const winAmount = stake * (odds - 1);
+  const ev = (prob * winAmount) - ((1 - prob) * stake);
+  const roi = ev / stake;
+
+  document.getElementById('evImplied').textContent = (implied * 100).toFixed(1) + '%';
+  document.getElementById('evEdge').textContent = (edge * 100).toFixed(1) + '%';
+  document.getElementById('evEdge').className = 'value ' + (edge > 0 ? 'positive' : 'negative');
+  document.getElementById('evWin').textContent = '€' + winAmount.toFixed(2);
+  document.getElementById('evValue').textContent = (ev >= 0 ? '+' : '') + '€' + ev.toFixed(2);
+  document.getElementById('evValue').className = 'value ' + (ev >= 0 ? 'positive' : 'negative');
+  document.getElementById('evRoi').textContent = (roi * 100).toFixed(1) + '%';
+  document.getElementById('evRoi').className = 'value ' + (roi >= 0 ? 'positive' : 'negative');
+
+  const verdict = document.getElementById('evVerdict');
+  if (ev > 0) {
+    verdict.className = 'ev-highlight ev-positive';
+    verdict.textContent = `✅ VALUE BET — EV positivo di €${ev.toFixed(2)} per scommessa`;
+  } else {
+    verdict.className = 'ev-highlight ev-negative';
+    verdict.textContent = `❌ NEGATIVE EV — Stai perdendo €${Math.abs(ev).toFixed(2)} attesi per scommessa`;
+  }
+}
+
+// ═══ Odds Converter ═══════════════════════════════════
+function convertOdds(source) {
+  let dec;
+  if (source === 'dec') {
+    dec = parseFloat(document.getElementById('oddsDec').value) || 0;
+  } else if (source === 'frac') {
+    const parts = document.getElementById('oddsFrac').value.split('/');
+    const num = parseFloat(parts[0]) || 0;
+    const den = parseFloat(parts[1]) || 1;
+    dec = (num / den) + 1;
+    document.getElementById('oddsDec').value = dec.toFixed(2);
+  } else if (source === 'am') {
+    const am = parseFloat(document.getElementById('oddsAm').value) || 0;
+    dec = am >= 0 ? (am / 100) + 1 : (100 / Math.abs(am)) + 1;
+    document.getElementById('oddsDec').value = dec.toFixed(2);
+  }
+
+  if (dec <= 1) return;
+
+  // Decimal to fractional
+  const frac = dec - 1;
+  const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+  const precision = 100;
+  const num = Math.round(frac * precision);
+  const g = gcd(num, precision);
+  const fracStr = `${num/g}/${precision/g}`;
+
+  // Decimal to American
+  const amStr = dec >= 2 ? `+${Math.round((dec - 1) * 100)}` : `-${Math.round(100 / (dec - 1))}`;
+
+  document.getElementById('oddsFrac').value = fracStr;
+  document.getElementById('oddsAm').value = amStr;
+
+  const prob = 1 / dec;
+  document.getElementById('oddsProb').textContent = (prob * 100).toFixed(1) + '%';
+  document.getElementById('oddsDecInfo').textContent = `€1 → €${dec.toFixed(2)} ritorno`;
+  document.getElementById('oddsFracInfo').textContent = `Vinci €${frac.toFixed(2)} per €1`;
+  document.getElementById('oddsAmInfo').textContent = dec >= 2 ? `Vinci ${amStr} su $100` : `Punta ${Math.abs(parseFloat(amStr))} per vincere $100`;
+}
+
+// ═══ Kelly Criterion ══════════════════════════════════
+function calcKelly() {
+  const bankroll = parseFloat(document.getElementById('kBankroll').value) || 0;
+  const odds = parseFloat(document.getElementById('kOdds').value) || 0;
+  const prob = parseFloat(document.getElementById('kProb').value) / 100 || 0;
+  const frac = parseFloat(document.getElementById('kFrac').value) / 100 || 0.25;
+
+  document.getElementById('kFracLabel').textContent = Math.round(frac * 100) + '%';
+
+  if (odds <= 1 || prob <= 0) return;
+
+  const b = odds - 1;
+  const q = 1 - prob;
+  const kellyFull = (b * prob - q) / b;
+  const kellyFrac = kellyFull * frac;
+  const stake = bankroll * Math.max(0, kellyFrac);
+  const ev = (prob * b) - q;
+
+  document.getElementById('kFull').textContent = (kellyFull * 100).toFixed(1) + '%';
+  document.getElementById('kFull').className = 'value ' + (kellyFull > 0 ? 'positive' : 'negative');
+  document.getElementById('kFracResult').textContent = (kellyFrac * 100).toFixed(1) + '%';
+  document.getElementById('kFracResult').className = 'value ' + (kellyFrac > 0 ? 'positive' : 'negative');
+  document.getElementById('kStake').textContent = '€' + stake.toFixed(2);
+  document.getElementById('kEv').textContent = (ev >= 0 ? '+' : '') + (ev * 100).toFixed(1) + '%';
+  document.getElementById('kEv').className = 'value ' + (ev >= 0 ? 'positive' : 'negative');
+
+  const verdict = document.getElementById('kVerdict');
+  if (kellyFull <= 0) {
+    verdict.className = 'ev-highlight ev-negative';
+    verdict.textContent = '❌ Nessuna edge — Non scommettere';
+  } else {
+    verdict.className = 'ev-highlight ev-positive';
+    verdict.textContent = `✅ Puntata ottimale: €${stake.toFixed(2)} (${(kellyFrac*100).toFixed(1)}% del bankroll)`;
+  }
+}
+
+// ═══ Bet Tracker ══════════════════════════════════════
+let bets = JSON.parse(localStorage.getItem('sharp_bets') || '[]');
+
+function saveBets() { localStorage.setItem('sharp_bets', JSON.stringify(bets)); }
+
+function addBet() {
+  const event = document.getElementById('betEvent').value.trim();
+  const odds = parseFloat(document.getElementById('betOdds').value);
+  const stake = parseFloat(document.getElementById('betStake').value);
+  const result = document.getElementById('betResult').value;
+  if (!event || !odds || !stake) return;
+
+  bets.unshift({
+    id: Date.now(),
+    date: new Date().toLocaleDateString(),
+    event,
+    odds,
+    stake,
+    result,
+    pnl: result === 'won' ? stake * (odds - 1) : result === 'lost' ? -stake : 0,
+  });
+
+  saveBets();
+  renderBets();
+  document.getElementById('betEvent').value = '';
+  document.getElementById('betOdds').value = '';
+  document.getElementById('betStake').value = '';
+}
+
+function updateBetResult(id, result) {
+  const bet = bets.find(b => b.id === id);
+  if (bet) {
+    bet.result = result;
+    bet.pnl = result === 'won' ? bet.stake * (bet.odds - 1) : result === 'lost' ? -bet.stake : 0;
+    saveBets();
+    renderBets();
+  }
+}
+
+function deleteBet(id) {
+  bets = bets.filter(b => b.id !== id);
+  saveBets();
+  renderBets();
+}
+
+function clearBets() {
+  if (confirm('Cancellare tutte le scommesse?')) {
+    bets = [];
+    saveBets();
+    renderBets();
+  }
+}
+
+function renderBets() {
+  const settled = bets.filter(b => b.result !== 'pending');
+  const won = settled.filter(b => b.result === 'won').length;
+  const totalPnl = bets.reduce((s, b) => s + b.pnl, 0);
+  const totalStake = bets.reduce((s, b) => s + b.stake, 0);
+  const avgOdds = bets.length ? bets.reduce((s, b) => s + b.odds, 0) / bets.length : 0;
+
+  document.getElementById('tTotal').textContent = bets.length;
+  document.getElementById('tWon').textContent = won;
+  document.getElementById('tWinRate').textContent = settled.length ? (won / settled.length * 100).toFixed(1) + '%' : '0%';
+  document.getElementById('tPnl').textContent = (totalPnl >= 0 ? '+' : '') + '€' + totalPnl.toFixed(2);
+  document.getElementById('tPnl').style.color = totalPnl >= 0 ? 'var(--sharp)' : 'var(--red)';
+  document.getElementById('tRoi').textContent = totalStake > 0 ? (totalPnl / totalStake * 100).toFixed(1) + '%' : '0%';
+  document.getElementById('tRoi').style.color = totalPnl >= 0 ? 'var(--sharp)' : 'var(--red)';
+  document.getElementById('tAvgOdds').textContent = avgOdds.toFixed(2);
+
+  const body = document.getElementById('betBody');
+  body.innerHTML = bets.map(b => {
+    const cls = b.result === 'won' ? 'bet-won' : b.result === 'lost' ? 'bet-lost' : 'bet-pending';
+    const icon = b.result === 'won' ? '✅' : b.result === 'lost' ? '❌' : '⏳';
+    return `<tr>
+      <td>${b.date}</td>
+      <td>${b.event}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${b.odds.toFixed(2)}</td>
+      <td style="font-family:'JetBrains Mono',monospace">€${b.stake.toFixed(2)}</td>
+      <td class="${cls}">${icon} ${b.result}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:${b.pnl>=0?'var(--sharp)':'var(--red)'}">${b.pnl>=0?'+':''}€${b.pnl.toFixed(2)}</td>
+      <td>
+        <select onchange="updateBetResult(${b.id},this.value)" style="background:var(--surface2);border:1px solid var(--border);color:var(--text2);padding:2px 4px;border-radius:4px;font-size:10px">
+          <option value="pending" ${b.result==='pending'?'selected':''}>⏳</option>
+          <option value="won" ${b.result==='won'?'selected':''}>✅</option>
+          <option value="lost" ${b.result==='lost'?'selected':''}>❌</option>
+        </select>
+        <button onclick="deleteBet(${b.id})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:12px;margin-left:4px">×</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══ Value Finder (Polymarket) ════════════════════════
+async function loadPolymarket() {
+  const container = document.getElementById('edgeContent');
+  container.innerHTML = '<div class="loading"><div class="spinner"></div><span style="font-size:12px;color:var(--text3)">Caricamento mercati...</span></div>';
+
+  try {
+    const res = await fetch('https://gamma-api.polymarket.com/markets?limit=40&active=true&closed=false&order=volume&ascending=false', { signal: AbortSignal.timeout(15000) });
+    const markets = await res.json();
+
+    // Find interesting markets (extreme probabilities or big spreads)
+    const interesting = markets
+      .filter(m => m.outcomePrices)
+      .map(m => {
+        const prices = JSON.parse(m.outcomePrices);
+        const yes = parseFloat(prices[0]);
+        const no = parseFloat(prices[1]);
+        const spread = (m.bestAsk || 0) - (m.bestBid || 0);
+        const vol = parseFloat(m.volume) || 0;
+        // Value score: markets with extreme odds AND decent volume
+        const extremity = Math.min(yes, 1 - yes); // closer to 0 or 1 = more extreme
+        const valueScore = (1 - extremity) * Math.log10(Math.max(vol, 1)) * (1 + spread * 10);
+        return { question: m.question, yes, no, spread, vol, valueScore, slug: m.slug };
+      })
+      .sort((a, b) => b.valueScore - a.valueScore)
+      .slice(0, 20);
+
+    container.innerHTML = '<div class="edge-list">' + interesting.map(m => {
+      const yesPct = (m.yes * 100).toFixed(1);
+      const noPct = (m.no * 100).toFixed(1);
+      return `<div class="edge-card" onclick="window.open('https://polymarket.com/event/${m.slug}','_blank')">
+        <div class="title">${m.question}</div>
+        <div class="meta">
+          <span class="prob ${m.yes > 0.7 ? 'high' : m.yes < 0.3 ? 'low' : ''}">YES: ${yesPct}%</span>
+          <span class="prob ${m.no > 0.7 ? 'high' : m.no < 0.3 ? 'low' : ''}">NO: ${noPct}%</span>
+          <span>Vol: $${(m.vol/1000).toFixed(0)}K</span>
+          <span>Spread: ${(m.spread*100).toFixed(1)}%</span>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  } catch (e) {
+    container.innerHTML = `<div style="color:var(--text3);padding:20px;text-align:center">Errore nel caricamento: ${e.message}</div>`;
+  }
+}
+
+// ─── Init ──────────────────────────────────────────────
+calcEV();
+convertOdds('dec');
+calcKelly();
+renderBets();
+</script>
+</body>
+</html>
